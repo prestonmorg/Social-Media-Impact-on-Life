@@ -90,3 +90,43 @@ def evaluate(
         total += batch_size
 
     return total_loss/total, correct/total
+
+
+# Here is the main function that fits the model and calls the previos train and
+# evaluate functions.
+def fit(
+    model: nn.Module,
+    train_loader: DataLoader,
+    val_loader: DataLoader,
+    config: TrainConfig|None=None,
+    criterion: nn.Module|None=None,
+    device: torch.device|None=None,
+) -> dict[str, list[float]]:
+    cfg = config or TrainConfig()
+    device = device or torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    model = model.to(device)
+
+    # Here we initialize the criterion function that calculates the losses
+    # alongside the optimizer and scheduler for training purposes.
+    criterion = criterion or nn.CrossEntropyLoss()
+    optimizer = torch.optim.AdamW(
+        model.parameters(),
+        lr=cfg.lr,
+        weight_decay=cfg.weight_decay,
+    )
+    scheduler = torch.optim.lr_scheduler.ReduceLROnPlateau(
+        optimizer, mode="min", factor=0.5, patience=3
+    )
+
+    # These lines create the folder and file for the checkpoint that will hold
+    # the weights which produce the best validation loss.
+    checkpoint_file = Path(cfg.checkpoint_path)
+    checkpoint_file.parent.mkdir(parents=True, exist_ok=True)
+
+    history = {
+        "train_loss": [],
+        "train_acc": [],
+        "val_loss": [],
+        "val_acc": [],
+    }
+    best_val_loss = float("inf")
