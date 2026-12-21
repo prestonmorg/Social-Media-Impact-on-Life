@@ -130,3 +130,46 @@ def fit(
         "val_acc": [],
     }
     best_val_loss = float("inf")
+
+    # Here is the main training loop where we first call the train and evaluate
+    # helper functions that we made earlier.
+    for epoch in range(cfg.epochs):
+        train_loss, train_acc = train(
+          model, train_loader, criterion, optimizer, device, cfg.grad_clip_norm
+        )
+        val_loss, val_acc = evaluate(
+          model, val_loader, criterion, device
+        )
+        # We can make the scheduler step to adjust the learning rate if needed
+        # depending on how the validation loss is behaving.
+        scheduler.step(val_loss)
+
+        # We then update all of the losses and accuracies.
+        history["train_loss"].append(train_loss)
+        history["train_acc"].append(train_acc)
+        history["val_loss"].append(val_loss)
+        history["val_acc"].append(val_acc)
+
+        # We can then finally update our new best validation loss if applicable,
+        # and then save our new checkpoint at this epoch for future pulling and/or
+        # in case interruptions happen during training.
+        if val_loss < best_val_loss:
+            best_val_loss = val_loss
+            torch.save(
+              {
+                  "epoch": epoch,
+                  "model_state_dict": model.state_dict(),
+                  "val_loss": val_loss,
+                  "vall_acc": val_acc,
+              },
+              checkpoint_file,
+            )
+
+        print(
+            f"Epoch {epoch+1:02d}/{cfg.epochs:02d} | "
+            f"Training Loss = {train_loss: .4f}, Training Acc = {train_acc: .4f} | "
+            f"Validation Loss = {val_loss: .4f}, Validation Acc = {val_acc: .4f}"
+        )
+
+    return history
+    best_val_loss = float("inf")
