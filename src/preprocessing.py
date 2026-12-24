@@ -7,12 +7,7 @@ from sklearn.impute import SimpleImputer
 
 from .features import CAT_COLS, NUM_COLS 
 
-def pre_process_data(
-    train_split, 
-    test_split, 
-    num_cols: list[str]=NUM_COLS, 
-    cat_cols: list[str]=CAT_COLS
-):
+def pre_process_data(train_split, test_split, num_cols=NUM_COLS, cat_cols=CAT_COLS):
     """
     Preprocessing training and testing dataframes for a PyTorch model.
 
