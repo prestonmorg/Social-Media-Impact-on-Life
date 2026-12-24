@@ -5,7 +5,14 @@ from sklearn.compose import ColumnTransformer
 from sklearn.pipeline import Pipeline
 from sklearn.impute import SimpleImputer
 
-def pre_process_data(train_split, test_split, num_cols, cat_cols):
+from .features import CAT_COLS, NUM_COLS 
+
+def pre_process_data(
+    train_split, 
+    test_split, 
+    num_cols: list[str]=NUM_COLS, 
+    cat_cols: list[str]=CAT_COLS
+):
     """
     Preprocessing training and testing dataframes for a PyTorch model.
 
@@ -15,9 +22,9 @@ def pre_process_data(train_split, test_split, num_cols, cat_cols):
       The training dataset split.
     test_df : pd.Dataframe
       The testing dataset split.
-    num_cols : list of str
+    num_cols : list of str, default=NUM_COLS
       The names of numerical columns in original dataframe.
-    cat_cols : list of str
+    cat_cols : list of str, default=CAT_COLS
       The names of categorical columns in original dataframe.
 
     Returns:
