@@ -19,14 +19,14 @@ class SCNN(nn.Module):
             nn.Linear(total_dim, 64),
             nn.BatchNorm1d(64),
             nn.ReLU(),
-            nn.Droupout(0.3),
+            nn.Dropout(0.3),
         )
 
         self.block2 = nn.Sequential(
             nn.Linear(64, 32),
             nn.BatchNorm1d(32),
             nn.ReLU(),
-            nn.Drouput(0.2),
+            nn.Droput(0.2),
         )
 
         # We finish with the output layer that determines the classes we have.
