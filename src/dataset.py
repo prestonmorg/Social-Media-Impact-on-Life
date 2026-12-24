@@ -2,12 +2,14 @@ import torch
 from torch.utils.data import Dataset
 import numpy as np
 
+from .features import NUM_COLS
+
 class TabularDataset(Dataset):
     """
     Custom PyTorch Dataset for data handling both
     continuous numerical features and categorical features.
     """
-    def __init__(self, X_processed, y, num_col_count, target_dtype=torch.float32):
+    def __init__(self, X_processed, y, num_col_count=len(NUM_COLS), target_dtype=torch.float32):
         """
         Parameters:
         -----------
@@ -15,7 +17,7 @@ class TabularDataset(Dataset):
           The combined processed feature array returned by Column Transformer.
         y : array-like or pd.Series, optional
           The target values/labels.
-        num_col_count : int
+        num_col_count : int, default=len(NUM_COLS)
           The number of continuous numerical columns.
         target_dtype : torch.dtype, default=torch.float32
           Tensor type for target (use torch.long for multi-class classification,
