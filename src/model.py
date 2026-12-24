@@ -5,7 +5,7 @@ import torch.nn.functional as F
 from .features import NUM_COLS
 
 class SCNN(nn.Module):
-    def __init__(self, num_cont_feaures=len(NUM_COLS), cat_cardinalities, num_classes=3):
+    def __init__(self, cat_cardinalities, num_cont_feaures=len(NUM_COLS), num_classes=3):
         super().__init__()
 
         # Here we determine the embedding dimensions for each categorical column.
