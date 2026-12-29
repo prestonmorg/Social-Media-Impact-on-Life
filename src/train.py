@@ -172,4 +172,3 @@ def fit(
         )
 
     return history
-    best_val_loss = float("inf")
