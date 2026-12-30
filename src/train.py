@@ -2,9 +2,12 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+import numpy as np
+import pandas as pd
 import torch
 import torch.nn as nn
 from torch.utils.data import DataLoader
+from sklearn.metrics import accuracy_score, classification_report, f1_score
 
 
 # Config dataclass for our training functions and training calls.
@@ -174,3 +177,53 @@ def fit(
             )
 
     return history
+
+# This is a helper function that takes the best checkpoint of our model that we've
+# saved in our previous fit function, and evaluates the F1 and accuracy scores
+# for that checkpoint to compare against other sci-kit learn models.
+@torch.no_grad()
+def evaluate_pytorch_metrics(
+    model,
+    loader,
+    device,
+    checkpoint_path=None,
+    model_name: str="pytorch_nn"
+) -> tuple[dict, np.ndarray, np.ndarray]:
+
+    # This is to check if we have a pre-set checkpoint we want to run the scores
+    # on.
+    if checkpoint_path is not None:
+        ckpt = torch.load(checkpoint_path, map_location=device)
+        state_dict = ckpt.get("model_state_dict", ckpt)
+        model.load_state_dict(state_dict)
+
+    model.to(device)
+    model.eval()
+
+    all_preds = []
+    all_targets = []
+
+    # We then run the model using the batches from the loader.
+    for features, targets in loader:
+        num_x = features["num"].to(device)
+        cat_x = features["cat"].to(device)
+
+        logits = model(num_x, cat_x)
+        preds = logits.argmax(dim=1).cpu().numpy()
+
+        all_preds.append(preds)
+        all_targets.append(targets.cpu().numpy())
+
+    y_true = np.concatenate(all_targets)
+    y_pred = np.concatenate(all_preds)
+
+    # We can then finally calculate the metrics to compare against the sci-kit
+    # learn models.
+    metrics = {
+        "model": model_name,
+        "val_macro_f1": f1_score(y_true, y_pred, average="macro", zero_division=0),
+        "val_weighted_f1": f1_score(y_true, y_pred, average="weighted", zero_division=0),
+        "val_acc": accuracy_score(y_true, y_pred),
+    }
+
+    return metrics, y_true, y_pred
