@@ -101,6 +101,7 @@ def fit(
     config: TrainConfig|None=None,
     criterion: nn.Module|None=None,
     device: torch.device|None=None,
+    verbose: bool=False,
 ) -> dict[str, list[float]]:
     cfg = config or TrainConfig()
     device = device or torch.device("cuda" if torch.cuda.is_available() else "cpu")
@@ -165,10 +166,11 @@ def fit(
               checkpoint_file,
             )
 
-        print(
-            f"Epoch {epoch+1:02d}/{cfg.epochs:02d} | "
-            f"Training Loss = {train_loss: .4f}, Training Acc = {train_acc: .4f} | "
-            f"Validation Loss = {val_loss: .4f}, Validation Acc = {val_acc: .4f}"
-        )
+        if verbose:
+            print(
+                f"Epoch {epoch+1:02d}/{cfg.epochs:02d} | "
+                f"Training Loss = {train_loss: .4f}, Training Acc = {train_acc: .4f} | "
+                f"Validation Loss = {val_loss: .4f}, Validation Acc = {val_acc: .4f}"
+            )
 
     return history
