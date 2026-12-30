@@ -32,7 +32,7 @@ class SCNN(nn.Module):
         )
 
         # We finish with the output layer that determines the classes we have.
-        self.classified = nn.Linear(32, num_classes)
+        self.classifier = nn.Linear(32, num_classes)
 
     def forward(self, x_cont, x_cat):
         emb_outs = [emb(x_cat[:, i]) for i, emb in enumerate(self.embeddings)]
