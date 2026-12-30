@@ -38,7 +38,9 @@ class SCNN(nn.Module):
         emb_outs = [emb(x_cat[:, i]) for i, emb in enumerate(self.embeddings)]
         x_emb = torch.cat(emb_outs, dim=1)
 
-        x = self.block1(x_emb)
+        x = torch.cat([x_cont, x_emb], dim=1)
+        
+        x = self.block1(x)
         x = self.block2(x)
 
         return self.classifier(x)
