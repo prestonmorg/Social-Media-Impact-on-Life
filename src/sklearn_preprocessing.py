@@ -7,7 +7,7 @@ from .features import CAT_COLS, NUM_COLS
 
 def build_linear_preprocessor(num_cols=NUM_COLS, cat_cols=CAT_COLS) -> ColumnTransformer:
     """
-    Preprocessing for linear sklearn model.
+    Preprocessing for linear scikit-learn model.
 
     Parameters:
     -----------
@@ -47,7 +47,7 @@ def build_linear_preprocessor(num_cols=NUM_COLS, cat_cols=CAT_COLS) -> ColumnTra
 
 def build_tree_preprocessor(num_cols=NUM_COLS, cat_cols=CAT_COLS) -> ColumnTransformer:
     """
-    Preprocessing for linear sklearn model.
+    Preprocessing for tree scikit-learn model.
 
     Parameters:
     -----------
