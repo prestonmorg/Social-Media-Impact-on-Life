@@ -23,13 +23,42 @@ class TrainConfig:
 # Here is the main training function only done one epoch at a time to call in the
 # later fit function.
 def train(
-    model: nn.Module,
-    loader: DataLoader,
-    criterion: nn.Module,
-    optimizer: torch.optim.Optimizer,
-    device: torch.device,
-    grad_clip_norm: float|None=1.0,
+    model,
+    loader,
+    criterion,
+    optimizer,
+    device,
+    grad_clip_norm=1.0,
 ) -> tuple[float, float]:
+    """
+    Run one training epoch over the PyTorch tabular DataLoader.
+
+    Parameters
+    ----------
+    model : torch.nn.Module
+      Tabular neural network accepting numerical and categorical embedding
+      inputs.
+    loader : DataLoader
+      Training ``DataLoader`` yielding ``(features, targets)`` batches where
+      ``features`` contains ``"num"`` and ``"cat"`` tensors.
+    optimizer : torch.optim.Optimizer
+      Optimizer used to update trainable model parameters.
+    criterion : torch.nn.Module
+      Loss function (for example, ``nn.CrossEntropyLoss()``).
+    device : torch.device
+      Target compute device (CPU or CUDA) for tensors and model execution.
+    grad_clip_norm : float or None, default=1.0
+      Maximum L2 gradient norm passed to ``clip_grad_norm_`` after
+      ``backward()`` and before ``optimizer.step()``. Set to ``None`` to
+      disable gradient clipping
+
+    Returns
+    -------
+    epoch_loss : float
+      Mean training loss across all samples in ``loader``.
+    epoch_acc : float
+      Overall training classification accuracy in ``[0.0, 1.0]``.
+    """
     model.train()
     total_loss = 0.0
     correct = 0
@@ -66,11 +95,33 @@ def train(
 # trained. The general format is extremely similar to the train function above.
 @torch.no_grad()
 def evaluate(
-    model: nn.Module,
-    loader: DataLoader,
-    criterion: nn.Module,
-    device: torch.device,
+    model,
+    loader,
+    criterion,
+    device,
 ) -> tuple[float, float]:
+    """
+    Evaluate the PyTorch model on a validation or test DataLoader without gradients.
+
+    Parameters
+    ----------
+    model : torch.nn.Module
+      Tabular neural network to evaluate in ``eval()`` mode.
+    loader : DataLoader
+      Evaluation ``DataLoader`` (typically with ``shuffle=False``) yielding
+      ``(features, targets)`` batches.
+    criterion : torch.nn.Module
+      Loss function used to compute average evaluation loss.
+    device : torch.device
+      Target compute device (CPU or CUDA) for tensors and model execution.
+
+    Returns
+    -------
+    eval_loss : float
+      Mean evaluation loss across all samples in ``loader``.
+    eval_acc : float
+      Overall evaluation classification accuracy in ``[0.0, 1.0]``.
+    """
     model.eval()
     total_loss = 0.0
     correct = 0
@@ -98,22 +149,55 @@ def evaluate(
 # Here is the main function that fits the model and calls the previos train and
 # evaluate functions.
 def fit(
-    model: nn.Module,
-    train_loader: DataLoader,
-    val_loader: DataLoader,
-    config: TrainConfig|None=None,
-    criterion: nn.Module|None=None,
-    device: torch.device|None=None,
+    model,
+    train_loader,
+    val_loader,
+    config=TrainConfig(),
+    optimizer=torch.optim.AdamW,
+    criterion=nn.CrossEntropyLoss(),
+    device,
     verbose: bool=False,
 ) -> dict[str, list[float]]:
-    cfg = config or TrainConfig()
-    device = device or torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    """
+    Train a PyTorch model across multiple epochs and save the best checkpoint.
+
+    Parameters
+    ----------
+    model : torch.nn.Module
+      Tabular neural network initialized with ``num_col_count`` and
+      ``cat_cardinalities``.
+    train_loader : DataLoader
+      Training ``DataLoader`` for the inner training split.
+    val_loader : DataLoader
+      Validation ``DataLoader`` used to track generalization and select the
+      saved checkpoint.
+    config : TrainConfit, default=TrainConfig()
+      TrainConfig used to initialize training parameters such as epochs, learning
+      rate, etc.
+    optimizer : torch.optim.Optimizer, default=torch.optim.AdamW
+      Optimizer used during training epochs.
+    criterion : torch.nn.Module, default=nn.CrossEntropyLoss()
+      Classification loss function.
+    device : torch.device
+      Target compute device (CPU or CUDA).
+    verbose : bool, default=False
+      Optional parameter that determines if losses and accuracies are printed for
+      each epoch.
+
+    Returns
+    -------
+    history : dict[str, list[float]]
+      Epoch-by-epoch metric lists with keys ``"train_loss"``,
+      ``"train_acc"``, ``"val_loss"``, and ``"val_acc"``.
+    """
+    cfg = config
+    device = device
     model = model.to(device)
 
     # Here we initialize the criterion function that calculates the losses
     # alongside the optimizer and scheduler for training purposes.
-    criterion = criterion or nn.CrossEntropyLoss()
-    optimizer = torch.optim.AdamW(
+    criterion = criterion
+    optimizer = optimizer(
         model.parameters(),
         lr=cfg.lr,
         weight_decay=cfg.weight_decay,
@@ -184,12 +268,42 @@ def fit(
 @torch.no_grad()
 def evaluate_pytorch_metrics(
     model,
-    loader,
+    val_loader,
     device,
     checkpoint_path=None,
     model_name: str="pytorch_nn"
 ) -> tuple[dict, np.ndarray, np.ndarray]:
+    """
+    Evaluate a PyTorch model using scikit-learn metrics.
 
+    Parameters
+    ----------
+    model : torch.nn.Module
+      Tabular neural network initialized with ``num_col_count`` and
+      ``cat_cardinalities``.
+    val_loader : DataLoader
+      Validation ``DataLoader`` used to track generalization and select the
+      saved checkpoint.
+    device : torch.device
+      Target compute device (CPU or CUDA).
+    checkpoint_path : str or Path or None, default=None
+      Optional path to a saved checkpoint file. When provided, weights are
+      loaded (supporting either a ``"model_state_dict"`` entry or a raw
+      state dictionary) before running inference.
+    model_name : str, default="pytorch_nn"
+      Name of the model we are evaluating to help return in the dictionary.
+
+    Returns
+    -------
+    metrics : dict
+      Summary dictionary with keys ``"model"``, ``"val_macro_f1"``,
+      ``"val_weighted_f1"``, and ``"val_acc"``.
+    y_true : np.ndarray
+      Concatenated ground-truth integer class labels with shape ``(N,)``.
+    y_pred : np.ndarray
+      Concatenated predicted class indices from ``argmax(dim=1)`` with shape
+      ``(N,)``.
+    """
     # This is to check if we have a pre-set checkpoint we want to run the scores
     # on.
     if checkpoint_path is not None:
