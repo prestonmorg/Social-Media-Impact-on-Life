@@ -22,10 +22,10 @@ def build_baseline_pipelines(num_cols=NUM_COLS, cat_cols=CAT_COLS) -> dict[str, 
 
     Parameters
     ----------
-    num_cols : list[str], default=NUM_COLS
+    num_cols : list of str, default=NUM_COLS
       Numerical feature columns (including binary indicators such as
       ``Late_Night_Usage``).
-    cat_cols : list[str], default=CAT_COLS
+    cat_cols : list of str, default=CAT_COLS
       Categorical feature columns encoded inside each pipeline's
       ``ColumnTransformer``.
 
